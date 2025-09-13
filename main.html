@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Shooter Game</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="game-container">
+        <canvas id="gameCanvas"></canvas>
+        <div class="score-display">Score: <span id="score">0</span></div>
+        <div class="highscore-display">High Score: <span id="highscore">0</span></div>
+        
+        <!-- Main Menu -->
+        <div class="main-menu" id="mainMenu">
+            <h1>SPACE SHOOTER</h1>
+            <div class="menu-options">
+                <button class="menu-btn" onclick="startGame()">PLAY GAME</button>
+                <button class="menu-btn secondary" onclick="showSettings()">SETTINGS</button>
+                <button class="menu-btn secondary" onclick="showControls()">CONTROLS</button>
+                <button class="menu-btn secondary" onclick="showHighscores()">HIGH SCORES</button>
+            </div>
+        </div>
+
+        <!-- Settings Menu -->
+        <div class="settings-menu" id="settingsMenu">
+            <h2>SETTINGS</h2>
+            <div class="settings-options">
+                <div class="setting-item">
+                    <span class="setting-label">Sound Volume</span>
+                    <input type="range" min="0" max="100" value="70" class="slider" id="soundVolume">
+                </div>
+                <div class="setting-item">
+                    <span class="setting-label">Music Volume</span>
+                    <input type="range" min="0" max="100" value="50" class="slider" id="musicVolume">
+                </div>
+                <div class="setting-item">
+                    <span class="setting-label">Difficulty</span>
+                    <select class="select-box" id="difficulty">
+                        <option value="easy">Easy</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="hard">Hard</option>
+                    </select>
+                </div>
+                <div class="setting-item">
+                    <span class="setting-label">Controls</span>
+                    <select class="select-box" id="controlScheme">
+                        <option value="arrows" selected>Arrow Keys</option>
+                        <option value="wasd">WASD</option>
+                    </select>
+                </div>
+            </div>
+            <button class="back-btn" onclick="backToMainMenu()">BACK TO MENU</button>
+        </div>
+
+        <!-- Controls Menu -->
+        <div class="controls-menu" id="controlsMenu">
+            <h2>CONTROLS</h2>
+            <div class="control-info">Use these keys to control your spaceship:</div>
+            <div class="keyboard">
+                <div class="key"></div>
+                <div class="key">↑</div>
+                <div class="key"></div>
+                <div class="key">←</div>
+                <div class="key"></div>
+                <div class="key">→</div>
+                <div class="key"></div>
+                <div class="key">↓</div>
+                <div class="key"></div>
+            </div>
+            <div class="control-info">Press SPACE to shoot</div>
+            <div class="control-info">Press ESC to pause the game</div>
+            <button class="back-btn" onclick="backToMainMenu()">BACK TO MENU</button>
+        </div>
+
+        <!-- Highscores Menu -->
+        <div class="highscores-menu" id="highscoresMenu">
+            <h2>HIGH SCORES</h2>
+            <div class="highscores-list" id="highscoresList">
+                <!-- Highscores will be populated here -->
+            </div>
+            <button class="back-btn" onclick="backToMainMenu()">BACK TO MENU</button>
+        </div>
+
+        <!-- Pause Screen -->
+        <div class="pause-screen" id="pauseScreen">
+            <h2>GAME PAUSED</h2>
+            <div class="pause-options">
+                <button class="pause-btn" onclick="continueGame()">CONTINUE</button>
+                <button class="pause-btn" onclick="showSettings()">SETTINGS</button>
+                <button class="pause-btn" onclick="backToMainMenu()">MAIN MENU</button>
+            </div>
+        </div>
+
+        <div class="game-over" id="gameOver">
+            <h2>Game Over!</h2>
+            <p>Your Score: <span id="finalScore">0</span></p>
+            <p>High Score: <span id="finalHighscore">0</span></p>
+            <div id="newHighscore" class="new-highscore" style="display: none;">
+                NEW HIGH SCORE!
+            </div>
+            <button class="restart-btn" onclick="restartGame()">Play Again</button>
+            <button class="restart-btn" onclick="backToMainMenu()" style="background: linear-gradient(45deg, #5555ff, #8888ff);">Main Menu</button>
+        </div>
+
+        <div class="mobile-controls">
+            <div class="control-pad">
+                <div class="control-btn"></div>
+                <div class="control-btn" id="upBtn">↑</div>
+                <div class="control-btn"></div>
+                <div class="control-btn" id="leftBtn">←</div>
+                <div class="control-btn"></div>
+                <div class="control-btn" id="rightBtn">→</div>
+                <div class="control-btn"></div>
+                <div class="control-btn" id="downBtn">↓</div>
+                <div class="control-btn"></div>
+            </div>
+            <div class="shoot-btn" id="shootBtn">FIRE</div>
+        </div>
+
+        <div class="pause-btn-mobile" id="pauseBtn">⏸</div>
+
+        <div class="instructions" id="desktopInstructions">
+            Use WASD or Arrow Keys to move • Spacebar to shoot • ESC to pause
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.getElementById('score');
+        const highscoreDisplay = document.getElementById('highscore');
+        const gameOverScreen = document.getElementById('gameOver');
+        const finalScoreDisplay = document.getElementById('finalScore');
+        const finalHighscoreDisplay = document.getElementById('finalHighscore');
+        const newHighscoreDisplay = document.getElementById('newHighscore');
+        const mainMenu = document.getElementById('mainMenu');
+        const settingsMenu = document.getElementById('settingsMenu');
+        const controlsMenu = document.getElementById('controlsMenu');
+        const highscoresMenu = document.getElementById('highscoresMenu');
+        const highscoresList = document.getElementById('highscoresList');
+        const pauseScreen = document.getElementById('pauseScreen');
+        const pauseBtn = document.getElementById('pauseBtn');
+        
+        // Settings elements
+        const soundVolumeSlider = document.getElementById('soundVolume');
+        const musicVolumeSlider = document.getElementById('musicVolume');
+        const difficultySelect = document.getElementById('difficulty');
+        const controlSchemeSelect = document.getElementById('controlScheme');
+        
+        // Set canvas size
+        canvas.width = 800;
+        canvas.height = 600;
+        
+        // Game state
+        let score = 0;
+        let highscore = 0;
+        let gameOver = false;
+        let gameStarted = false;
+        let gamePaused = false;
+        let stars = [];
+        let lastFrameTime = 0;
+        
+        // Game settings
+        let settings = {
+            soundVolume: 70,
+            musicVolume: 50,
+            difficulty: 'medium',
+            controlScheme: 'arrows'
+        };
+        
+        // Highscores array
+        let highscores = [];
+        
+        // Player
+        const player = {
+            x: canvas.width / 2 - 15,
+            y: canvas.height - 60,
+            width: 30,
+            height: 40,
+            speed: 5,
+            color: '#00ffff',
+            bullets: [],
+            lastShot: 0,
+            shootDelay: 300
+        };
+        
+        // Enemies
+        let enemies = [];
+        let lastEnemySpawn = 0;
+        let enemySpawnDelay = 1000;
+        
+        // Controls
+        const keys = {
+            ArrowLeft: false,
+            ArrowRight: false,
+            ArrowUp: false,
+            ArrowDown: false,
+            KeyA: false,
+            KeyD: false,
+            KeyW: false,
+            KeyS: false,
+            Space: false,
+            Escape: false
+        };
+        
+        // Mobile control elements
+        const upBtn = document.getElementById('upBtn');
+        const downBtn = document.getElementById('downBtn');
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const shootBtn = document.getElementById('shootBtn');
+        
+        // Audio context for sound effects
+        let audioContext;
+        let shootSound;
+        let explosionSound;
+        let gameOverSound;
+        
+        // Initialize audio
+        function initAudio() {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // Create sound effects
+                createShootSound();
+                createExplosionSound();
+                createGameOverSound();
+                
+            } catch (e) {
+                console.log('Web Audio API not supported in this browser');
+            }
+        }
+        
+        // Create shoot sound
+        function createShootSound() {
+            if (!audioContext) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(300, audioContext.currentTime + 0.1);
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            shootSound = { oscillator, gainNode };
+        }
+        
+        // Create explosion sound
+        function createExplosionSound() {
+            if (!audioContext) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.type = 'sawtooth';
+            oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(50, audioContext.currentTime + 0.3);
+            
+            gainNode.gain.setValueAtTime(0.4, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            explosionSound = { oscillator, gainNode };
+        }
+        
+        // Create game over sound
+        function createGameOverSound() {
+            if (!audioContext) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(300, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(150, audioContext.currentTime + 0.5);
+            
+            gainNode.gain.setValueAtTime(0.5, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            gameOverSound = { oscillator, gainNode };
+        }
+        
+        // Play sound with volume
+        function playSound(sound, volume = 1.0) {
+            if (!audioContext || !sound) return;
+            
+            try {
+                const soundClone = {
+                    oscillator: audioContext.createOscillator(),
+                    gainNode: audioContext.createGain()
+                };
+                
+                soundClone.oscillator.type = sound.oscillator.type;
+                soundClone.oscillator.frequency.setValueAtTime(
+                    sound.oscillator.frequency.value,
+                    audioContext.currentTime
+                );
+                
+                soundClone.gainNode.gain.setValueAtTime(
+                    sound.gainNode.gain.value * volume,
+                    audioContext.currentTime
+                );
+                
+                soundClone.oscillator.connect(soundClone.gainNode);
+                soundClone.gainNode.connect(audioContext.destination);
+                
+                soundClone.oscillator.start();
+                soundClone.oscillator.stop(audioContext.currentTime + 0.5);
+                
+            } catch (e) {
+                console.log('Error playing sound:', e);
+            }
+        }
+        
+        // Load settings from localStorage
+        function loadSettings() {
+            const savedSettings = localStorage.getItem('spaceShooterSettings');
+            if (savedSettings) {
+                settings = JSON.parse(savedSettings);
+                soundVolumeSlider.value = settings.soundVolume;
+                musicVolumeSlider.value = settings.musicVolume;
+                difficultySelect.value = settings.difficulty;
+                controlSchemeSelect.value = settings.controlScheme;
+                applyDifficultySettings();
+            }
+        }
+        
+        // Save settings to localStorage
+        function saveSettings() {
+            settings.soundVolume = parseInt(soundVolumeSlider.value);
+            settings.musicVolume = parseInt(musicVolumeSlider.value);
+            settings.difficulty = difficultySelect.value;
+            settings.controlScheme = controlSchemeSelect.value;
+            localStorage.setItem('spaceShooterSettings', JSON.stringify(settings));
+            applyDifficultySettings();
+        }
+        
+        // Load highscores from localStorage
+        function loadHighscores() {
+            const savedHighscores = localStorage.getItem('spaceShooterHighscores');
+            if (savedHighscores) {
+                highscores = JSON.parse(savedHighscores);
+                updateHighscoreDisplay();
+            }
+        }
+        
+        // Save highscores to localStorage
+        function saveHighscores() {
+            localStorage.setItem('spaceShooterHighscores', JSON.stringify(highscores));
+        }
+        
+        // Update highscores display
+        function updateHighscoreDisplay() {
+            highscoresList.innerHTML = '';
+            
+            if (highscores.length === 0) {
+                highscoresList.innerHTML = '<div class="highscore-item">No scores yet!</div>';
+                return;
+            }
+            
+            highscores.sort((a, b) => b.score - a.score);
+            highscores.slice(0, 10).forEach((score, index) => {
+                const item = document.createElement('div');
+                item.className = 'highscore-item';
+                item.innerHTML = `
+                    <span class="highscore-rank">${index + 1}.</span>
+                    <span class="highscore-name">${score.name}</span>
+                    <span class="highscore-score">${score.score}</span>
+                `;
+                highscoresList.appendChild(item);
+            });
+        }
+        
+        // Add new highscore
+        function addHighscore(scoreValue) {
+            const playerName = prompt('New High Score! Enter your name:', 'Player');
+            if (playerName && playerName.trim() !== '') {
+                highscores.push({
+                    name: playerName.trim().substring(0, 15),
+                    score: scoreValue,
+                    date: new Date().toLocaleDateString()
+                });
+                saveHighscores();
+                updateHighscoreDisplay();
+            }
+        }
+        
+        // Apply difficulty settings
+        function applyDifficultySettings() {
+            switch(settings.difficulty) {
+                case 'easy':
+                    enemySpawnDelay = 1500;
+                    player.speed = 6;
+                    player.shootDelay = 250;
+                    break;
+                case 'medium':
+                    enemySpawnDelay = 1000;
+                    player.speed = 5;
+                    player.shootDelay = 300;
+                    break;
+                case 'hard':
+                    enemySpawnDelay = 700;
+                    player.speed = 4;
+                    player.shootDelay = 350;
+                    break;
+            }
+        }
+        
+        // Load highscore from localStorage
+        function loadHighscore() {
+            const savedHighscore = localStorage.getItem('spaceShooterHighscore');
+            if (savedHighscore) {
+                highscore = parseInt(savedHighscore);
+                highscoreDisplay.textContent = highscore;
+            }
+        }
+        
+        // Save highscore to localStorage
+        function saveHighscore() {
+            localStorage.setItem('spaceShooterHighscore', highscore.toString());
+        }
+        
+        // Check and update highscore
+        function updateHighscore() {
+            if (score > highscore) {
+                highscore = score;
+                highscoreDisplay.textContent = highscore;
+                saveHighscore();
+                addHighscore(score);
+                return true;
+            }
+            return false;
+        }
+        
+        // Show settings menu
+        window.showSettings = function() {
+            if (gameStarted && !gamePaused) {
+                togglePause();
+            }
+            mainMenu.style.display = 'none';
+            settingsMenu.style.display = 'flex';
+            controlsMenu.style.display = 'none';
+            highscoresMenu.style.display = 'none';
+            pauseScreen.style.display = 'none';
+        };
+        
+        // Show controls menu
+        window.showControls = function() {
+            mainMenu.style.display = 'none';
+            settingsMenu.style.display = 'none';
+            controlsMenu.style.display = 'flex';
+            highscoresMenu.style.display = 'none';
+            pauseScreen.style.display = 'none';
+        };
+        
+        // Show highscores menu
+        window.showHighscores = function() {
+            mainMenu.style.display = 'none';
+            settingsMenu.style.display = 'none';
+            controlsMenu.style.display = 'none';
+            highscoresMenu.style.display = 'flex';
+            pauseScreen.style.display = 'none';
+            updateHighscoreDisplay();
+        };
+        
+        // Back to main menu
+        window.backToMainMenu = function() {
+            gameStarted = false;
+            gamePaused = false;
+            gameOver = false;
+            mainMenu.style.display = 'flex';
+            settingsMenu.style.display = 'none';
+            controlsMenu.style.display = 'none';
+            highscoresMenu.style.display = 'none';
+            pauseScreen.style.display = 'none';
+            gameOverScreen.style.display = 'none';
+        };
+        
+        // Create background stars
+        function createStars() {
+            stars = [];
+            for (let i = 0; i < 100; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 2 + 1,
+                    speed: Math.random() * 2 + 1
+                });
+            }
+        }
+        
+        // Draw background stars
+        function drawStars() {
+            ctx.fillStyle = 'white';
+            stars.forEach(star => {
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Move stars
+                star.y += star.speed;
+                if (star.y > canvas.height) {
+                    star.y = 0;
+                    star.x = Math.random() * canvas.width;
+                }
+            });
+        }
+        
+        // Draw player ship
+        function drawPlayer() {
+            ctx.fillStyle = player.color;
+            
+            // Draw ship body
+            ctx.beginPath();
+            ctx.moveTo(player.x + player.width / 2, player.y);
+            ctx.lineTo(player.x + player.width, player.y + player.height);
+            ctx.lineTo(player.x, player.y + player.height);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Draw engine glow
+            ctx.fillStyle = '#ff5500';
+            ctx.beginPath();
+            ctx.moveTo(player.x + player.width / 2 - 5, player.y + player.height);
+            ctx.lineTo(player.x + player.width / 2 + 5, player.y + player.height);
+            ctx.lineTo(player.x + player.width / 2, player.y + player.height + 10);
+            ctx.closePath();
+            ctx.fill();
+        }
+        
+        // Draw bullets
+        function drawBullets() {
+            ctx.fillStyle = '#ff0055';
+            player.bullets.forEach(bullet => {
+                ctx.beginPath();
+                ctx.arc(bullet.x, bullet.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+        
+        // Draw enemies
+        function drawEnemies() {
+            ctx.fillStyle = '#ff5500';
+            enemies.forEach(enemy => {
+                ctx.beginPath();
+                ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw asteroid details
+                ctx.strokeStyle = '#884400';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+        }
+        
+        // Update player position based on keys
+        function updatePlayer() {
+            if (settings.controlScheme === 'arrows') {
+                if (keys.ArrowLeft) player.x = Math.max(0, player.x - player.speed);
+                if (keys.ArrowRight) player.x = Math.min(canvas.width - player.width, player.x + player.speed);
+                if (keys.ArrowUp) player.y = Math.max(0, player.y - player.speed);
+                if (keys.ArrowDown) player.y = Math.min(canvas.height - player.height, player.y + player.speed);
+            } else {
+                if (keys.KeyA) player.x = Math.max(0, player.x - player.speed);
+                if (keys.KeyD) player.x = Math.min(canvas.width - player.width, player.x + player.speed);
+                if (keys.KeyW) player.y = Math.max(0, player.y - player.speed);
+                if (keys.KeyS) player.y = Math.min(canvas.height - player.height, player.y + player.speed);
+            }
+            
+            // Shooting
+            const now = Date.now();
+            if ((keys.Space && now - player.lastShot > player.shootDelay) || 
+                (mobileShoot && now - player.lastShot > player.shootDelay)) {
+                shoot();
+                player.lastShot = now;
+            }
+        }
+        
+        // Shoot bullet
+        function shoot() {
+            player.bullets.push({
+                x: player.x + player.width / 2,
+                y: player.y,
+                speed: 8
+            });
+            
+            // Play shoot sound
+            const volume = settings.soundVolume / 100;
+            if (volume > 0) {
+                playSound(shootSound, volume);
+            }
+        }
+        
+        // Update bullets
+        function updateBullets() {
+            for (let i = player.bullets.length - 1; i >= 0; i--) {
+                player.bullets[i].y -= player.bullets[i].speed;
+                
+                // Remove bullets that go off screen
+                if (player.bullets[i].y < 0) {
+                    player.bullets.splice(i, 1);
+                }
+            }
+        }
+        
+        // Spawn enemies
+        function spawnEnemy() {
+            const now = Date.now();
+            if (now - lastEnemySpawn > enemySpawnDelay) {
+                const radiusBase = settings.difficulty === 'easy' ? 8 : settings.difficulty === 'hard' ? 15 : 12;
+                enemies.push({
+                    x: Math.random() * canvas.width,
+                    y: -20,
+                    radius: Math.random() * 10 + radiusBase,
+                    speed: Math.random() * 2 + (settings.difficulty === 'hard' ? 2 : 1)
+                });
+                lastEnemySpawn = now;
+            }
+        }
+        
+        // Update enemies
+        function updateEnemies() {
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                enemies[i].y += enemies[i].speed;
+                
+                // Remove enemies that go off screen
+                if (enemies[i].y > canvas.height + 20) {
+                    enemies.splice(i, 1);
+                }
+            }
+        }
+        
+        // Check collisions
+        function checkCollisions() {
+            // Bullet vs Enemy
+            for (let i = player.bullets.length - 1; i >= 0; i--) {
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const dx = player.bullets[i].x - enemies[j].x;
+                    const dy = player.bullets[i].y - enemies[j].y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < enemies[j].radius) {
+                        // Collision detected
+                        player.bullets.splice(i, 1);
+                        enemies.splice(j, 1);
+                        score += 10;
+                        scoreDisplay.textContent = score;
+                        
+                        // Play explosion sound
+                        const volume = settings.soundVolume / 100;
+                        if (volume > 0) {
+                            playSound(explosionSound, volume);
+                        }
+                        break;
+                    }
+                }
+            }
+            
+            // Player vs Enemy
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const dx = (player.x + player.width / 2) - enemies[i].x;
+                const dy = (player.y + player.height / 2) - enemies[i].y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < enemies[i].radius + Math.max(player.width, player.height) / 2) {
+                    // Game over
+                    gameOver = true;
+                    const isNewHighscore = updateHighscore();
+                    finalScoreDisplay.textContent = score;
+                    finalHighscoreDisplay.textContent = highscore;
+                    
+                    if (isNewHighscore) {
+                        newHighscoreDisplay.style.display = 'block';
+                    } else {
+                        newHighscoreDisplay.style.display = 'none';
+                    }
+                    
+                    gameOverScreen.style.display = 'block';
+                    
+                    // Play game over sound
+                    const volume = settings.soundVolume / 100;
+                    if (volume > 0) {
+                        playSound(gameOverSound, volume);
+                    }
+                    break;
+                }
+            }
+        }
+        
+        // Toggle pause state
+        function togglePause() {
+            if (!gameStarted || gameOver) return;
+            
+            gamePaused = !gamePaused;
+            if (gamePaused) {
+                pauseScreen.style.display = 'flex';
+            } else {
+                pauseScreen.style.display = 'none';
+                lastFrameTime = Date.now();
+                gameLoop();
+            }
+        }
+        
+        // Continue game from pause
+        window.continueGame = function() {
+            gamePaused = false;
+            pauseScreen.style.display = 'none';
+            lastFrameTime = Date.now();
+            gameLoop();
+        };
+        
+        // Mobile control variables
+        let mobileShoot = false;
+        
+        // Setup mobile controls
+        function setupMobileControls() {
+            // Movement buttons
+            const setupButton = (btn, key) => {
+                btn.addEventListener('touchstart', () => {
+                    if (!gamePaused) keys[key] = true;
+                });
+                btn.addEventListener('touchend', () => keys[key] = false);
+                btn.addEventListener('touchcancel', () => keys[key] = false);
+            };
+            
+            setupButton(upBtn, 'ArrowUp');
+            setupButton(downBtn, 'ArrowDown');
+            setupButton(leftBtn, 'ArrowLeft');
+            setupButton(rightBtn, 'ArrowRight');
+            
+            // Shoot button
+            shootBtn.addEventListener('touchstart', () => {
+                if (!gamePaused) mobileShoot = true;
+            });
+            shootBtn.addEventListener('touchend', () => mobileShoot = false);
+            shootBtn.addEventListener('touchcancel', () => mobileShoot = false);
+            
+            // Pause button
+            pauseBtn.addEventListener('click', togglePause);
+        }
+        
+        // Keyboard controls
+        window.addEventListener('keydown', (e) => {
+            if (!gameStarted && e.code === 'Space') {
+                startGame();
+                return;
+            }
+            
+            if (e.code === 'Escape') {
+                togglePause();
+                return;
+            }
+            
+            if (keys.hasOwnProperty(e.code) && !gamePaused) {
+                keys[e.code] = true;
+            }
+        });
+        
+        window.addEventListener('keyup', (e) => {
+            if (keys.hasOwnProperty(e.code)) {
+                keys[e.code] = false;
+            }
+        });
+        
+        // Settings event listeners
+        soundVolumeSlider.addEventListener('input', saveSettings);
+        musicVolumeSlider.addEventListener('input', saveSettings);
+        difficultySelect.addEventListener('change', saveSettings);
+        controlSchemeSelect.addEventListener('change', saveSettings);
+        
+        // Prevent scrolling on mobile
+        document.addEventListener('touchmove', (e) => {
+            if (e.target.closest('.control-btn') || e.target.closest('.shoot-btn') || e.target.closest('.pause-btn-mobile')) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        // Start game function
+        window.startGame = function() {
+            gameStarted = true;
+            gamePaused = false;
+            mainMenu.style.display = 'none';
+            settingsMenu.style.display = 'none';
+            controlsMenu.style.display = 'none';
+            highscoresMenu.style.display = 'none';
+            gameOver = false;
+            score = 0;
+            player.x = canvas.width / 2 - 15;
+            player.y = canvas.height - 60;
+            player.bullets = [];
+            enemies = [];
+            scoreDisplay.textContent = '0';
+            gameOverScreen.style.display = 'none';
+            lastFrameTime = Date.now();
+            gameLoop();
+        };
+        
+        // Game loop
+        function gameLoop() {
+            if (gameOver || gamePaused) return;
+            
+            const currentTime = Date.now();
+            const deltaTime = currentTime - lastFrameTime;
+            lastFrameTime = currentTime;
+            
+            // Clear canvas
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw stars
+            drawStars();
+            
+            // Update game state
+            updatePlayer();
+            updateBullets();
+            spawnEnemy();
+            updateEnemies();
+            checkCollisions();
+            
+            // Draw game objects
+            drawPlayer();
+            drawBullets();
+            drawEnemies();
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Restart game
+        window.restartGame = function() {
+            gameOver = false;
+            gamePaused = false;
+            score = 0;
+            player.x = canvas.width / 2 - 15;
+            player.y = canvas.height - 60;
+            player.bullets = [];
+            enemies = [];
+            scoreDisplay.textContent = '0';
+            gameOverScreen.style.display = 'none';
+            lastFrameTime = Date.now();
+            gameLoop();
+        };
+        
+        // Initialize game
+        function init() {
+            createStars();
+            setupMobileControls();
+            loadSettings();
+            loadHighscore();
+            loadHighscores();
+            initAudio();
+            
+            // Auto-resize for mobile
+            function resizeCanvas() {
+                if (window.innerWidth <= 768) {
+                    canvas.width = window.innerWidth;
+                    canvas.height = window.innerHeight;
+                    // Update player position
+                    player.x = canvas.width / 2 - 15;
+                    player.y = canvas.height - 100;
+                    // Recreate stars for new size
+                    createStars();
+                    // Show mobile pause button
+                    pauseBtn.style.display = 'flex';
+                } else {
+                    canvas.width = 800;
+                    canvas.height = 600;
+                    player.x = canvas.width / 2 - 15;
+                    player.y = canvas.height - 60;
+                    createStars();
+                    // Hide mobile pause button
+                    pauseBtn.style.display = 'none';
+                }
+            }
+            
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+        }
+        
+        // Start the game initialization
+        init();
+    </script>
+</body>
+</html>
